@@ -197,3 +197,10 @@ class Representation:
             for j in range(len(col)):
                 out[j, i] = col[j]
         return out
+
+    def adjust_metadata(self):
+        """Adjust metadata (size, indexs, ...) from new data"""
+        self.size[1] = len(self.data)
+        self.reindex_columns()
+    
+    

@@ -37,6 +37,7 @@ def decode(args):
     dna_data = args.infile.read()
     container = createContainer(args)
     container.load_dna(dna_data)
+    #container.consensus()
     container.check_and_correct_logical_redundancy()
     binary_data = container.write_binary()
     args.outfile.write(binary_data)
@@ -45,19 +46,8 @@ def decode(args):
 
 def corrupt(args):
     error_rate = args.error_rate / 100
-    text = args.infile.read().split("\n")
-    corrupted_segments = 0
-    number_of_corruptions = 0
-    for i in range(len(text)):
-        corrupted = dna_module.corrupt_dna_segment(text[i], error_rate)
-        corruptions = sum(i != j for i, j in zip(corrupted, text[i]))
-        if corruptions > 0:
-            corrupted_segments += 1
-            number_of_corruptions += corruptions
-            text[i] = corrupted
+    text = dna_module.corrupt_dna_text_file(args.infile.read().split("\n"),error_rate)
     args.outfile.write("\n".join(text))
-    print("Corrupted segments :", corrupted_segments, "/", len(text), file=sys.stderr)
-    print("Total number of corruptions :", number_of_corruptions, file=sys.stderr)
 
 
 def createContainer(args):
@@ -203,7 +193,7 @@ corrupt_parser.add_argument(
 corrupt_parser.add_argument(
     "outfile",
     nargs="?",
-    type=argparse.FileType("w"),
+    type=argparse.FileType("a"),
     default=sys.stdout,
     help="output corrupted dna formatted file",
 )

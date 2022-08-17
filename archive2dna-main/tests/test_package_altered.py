@@ -262,7 +262,7 @@ class PackageModudle(TestCase):
 
         error_rate = 0.5 / 100
         for i in range(len(dna_segments)):
-            corrupted = dna.corrupt_dna_segment(dna_segments[i], error_rate)
+            (corrupted,_) = dna.corrupt_dna_segment(dna_segments[i], error_rate)
             dna_segments[i] = corrupted
 
         with open(test_dna_tmp, "w") as f:
@@ -273,6 +273,42 @@ class PackageModudle(TestCase):
         with open(test_dna_tmp, "r") as f:
             test = f.read()
         c.load_dna(text)
+        c.check_and_correct_logical_redundancy()
+        binary_data = c.write_binary()
+        with open(test_aip_tmp, "wb") as f:
+            f.write(binary_data)
+
+        # check if input and output are the sha256 the same
+        h1 = bytesutils.sha256(test_package)
+        h2 = bytesutils.sha256(test_aip_tmp)
+        self.assertTrue(h1 == h2)
+
+    def test_consensus(self):
+        N_COPIES = 1
+        ERROR_RATE = 0.5
+
+        # from bytes to DNA
+        with open(test_package, "rb") as f:
+            binary_data = f.read()
+        c = package.Container(package_id=None, logging_file=logging_file)
+        c.load_binary(binary_data)
+        c.create_logical_redundancy()
+        c.convert_to_dna()
+        text = c.write_dna()
+        with open(test_dna_tmp, "w") as f:
+            f.write(text)
+
+        # do bases replacement
+        with open(test_dna_tmp, "r") as f:
+            dna_segments = f.read().split("\n")
+        
+        corrupted_dna = []
+        for _ in range(N_COPIES) :
+            corrupted_dna += dna.corrupt_dna_text_file(dna_segments, ERROR_RATE/100)
+        
+        c = package.Container(logging_file=logging_file)
+        c.load_dna("\n".join(corrupted_dna))
+        c.consensus()
         c.check_and_correct_logical_redundancy()
         binary_data = c.write_binary()
         with open(test_aip_tmp, "wb") as f:

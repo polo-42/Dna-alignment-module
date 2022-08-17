@@ -788,6 +788,7 @@ class Container:
         self.remove_primers()
         self.compute_segments_sizes()
         self.dna_to_array()
+        
 
     #############################################
     ### Check and correct logical redundancy  ###
@@ -849,6 +850,25 @@ class Container:
         # Deleting corrupted segments that could not be repaired (flagged for deletion)
         for i in reversed(sorted(segments_to_destroy)):
             col = self.data.popcolumn(i)
+    
+    # Get position of a segment
+    def get_index(self,a):
+        """Computes integer value of DNA segment"""
+        bytes_index = bytearray()
+        for i in range(len(a)):
+            bytes_index.append(a[i])
+        bytes_index2 = bytesutils.merge_four_bytes_in_one(bytes_index)
+        idx = int.from_bytes(bytes_index2, byteorder="big")
+        return idx
+    
+    def remove_idx_mask(self,masked_index):
+        # masked_index = self.data.getcolumn(i)[self.dnecsi:self.dnecsi+self.dI]
+        index_col = []
+        for j in range(len(masked_index)):
+            index_col.append(
+                (masked_index[j] ^ self.rand_ints[j % len(self.rand_ints)]) % 4
+            )
+        return index_col
 
     def sort_segments(self):
         """Sorts segments by their index. If a segment is not there its columns is empty: it
@@ -858,16 +878,6 @@ class Container:
 
         logging.info("start : read index and sort segments")
 
-        # Get position of a segment
-        def get_index(a):
-            """Computes integer value of DNA segment"""
-            bytes_index = bytearray()
-            for i in range(len(a)):
-                bytes_index.append(a[i])
-            bytes_index2 = bytesutils.merge_four_bytes_in_one(bytes_index)
-            idx = int.from_bytes(bytes_index2, byteorder="big")
-            return idx
-
         # Get position of each segment
 
         indices = []
@@ -875,17 +885,12 @@ class Container:
 
         logging.debug("start : read index")
         for i in range(self.data.size[1]):  # len(self.data.data)
-            masked_index = self.data.data[i]["column"][
+            index_col = self.remove_idx_mask(self.data.data[i]["column"][
                 self.dnecsi : self.dnecsi + self.dI
-            ]
-            # masked_index = self.data.getcolumn(i)[self.dnecsi:self.dnecsi+self.dI]
-            index_col = []
-            for j in range(len(masked_index)):
-                index_col.append(
-                    (masked_index[j] ^ self.rand_ints[j % len(self.rand_ints)]) % 4
-                )
-            indices.append(get_index(index_col[: self.dI1]))
-            count_down.append(get_index(index_col[self.dI1 :]))
+            ])
+            
+            indices.append(self.get_index(index_col[: self.dI1]))
+            count_down.append(self.get_index(index_col[self.dI1 :]))
             # self.data.updateindex(i, indices[i])
             self.data.data[i]["index"] = indices[i]
 
@@ -1161,3 +1166,65 @@ class Container:
                 "package_primer": str(self.primer),
             },
         }
+    
+    ###########################
+    ### Consensus algorithm ###
+    ###########################
+
+    
+    def consensus(self) -> None :
+        """Allows data to be retrieved using copies of the strands"""
+        
+        def grouping_strands() -> dict:
+            """Groups the columns by their indexs"""
+            data = self.data
+            groups_fromidx = dict()
+
+            for i in range(data.size[1]):
+                current_column = data.getcolumn(i)
+                
+                current_idx = self.remove_idx_mask(current_column[
+                self.dnecsi : self.dnecsi + self.dI
+                ])[: self.dI1]
+                current_idx = self.get_index(current_idx)
+
+                if current_idx in groups_fromidx:
+                    groups_fromidx[current_idx].append(current_column)
+                else :
+                    groups_fromidx[current_idx] = [current_column]
+            
+            return groups_fromidx
+        
+        def remove_nonmedian_strands(strands: list):
+            sizes = [len(strand) for strand in strands]
+            med = median(sizes)
+            return list(filter(lambda strand : len(strand) == med,strands))
+
+        
+        def voting(strands: list) -> list:
+            """Algorithm of voting, to retrieve data from strands (of same indexs)"""
+            size = len(strands[0])
+            strand_corrected = array.array('b')
+
+            for i in range(size):
+                counter = {0 : 0, 1 : 0, 2 : 0, 3 : 0}
+                for strand in strands :
+                    counter[strand[i]] += 1
+                strand_corrected.append(max(counter,key=counter.get))
+            
+            return strand_corrected
+        
+        all_strands = grouping_strands()
+        for idx, strands in all_strands.items() :
+            new_strands = remove_nonmedian_strands(strands)
+            all_strands[idx] = voting(new_strands)
+        
+        #ancient_data = self.data.data.copy()
+        self.data.data = [{"index" : i, "column" : strand} for i, strand in enumerate(all_strands.values())]
+        self.data.adjust_metadata()
+
+        #for i in range(len(self.data.data)) :
+        #   print(ancient_data[i],self.data.data[i],"\n\n")
+        #exit()
+
+    
