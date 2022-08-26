@@ -79,7 +79,7 @@ def dna2bits(b):
 
 
 def int2bytes(i, n=1):
-    """Converts integer (0-255) to 1 byte."""
+    """Converts integer to n bytes"""
     return i.to_bytes(n, "big")
 
 
@@ -191,41 +191,10 @@ def remove_primers(dna, primer1="", primer2=""):
 def corrupt_dna_segment(dna, error_rate):
     """add errors into one DNA segments"""
     conv = {"A": "T", "T": "A", "G": "C", "C": "G"}
-    # errors_type = {"substitution" : 0,"insertion" : 0,"deletion" : 0}
-    errors_type = {"substitution" : 0}
-    new_dna = []
-
-    for i in range(len(dna)):
+    new_dna = list(dna)
+    for i in range(len(new_dna)):
         r = random.random()
         if r < error_rate:
-            error_type = random.choice(list(errors_type.keys()))
-            errors_type[error_type] += 1
-
-            if error_type == "substitution" : 
-                new_dna.append(conv[dna[i]])
-            if error_type == "insertion" : 
-                new_dna.append(dna[i])
-                new_dna.append(random.choice(["A","T","G","C"]))
-            if error_type == "deletion" :
-                pass
-                
-        else : 
-            new_dna.append(dna[i])        
-    
-    new_dna_= "".join(new_dna)
-    return (new_dna_,sum(errors_type.values()))
-
-def corrupt_dna_text_file(text,error_rate):
-    """add errors into multiple DNA segments"""
-    new_text = text
-    corrupted_segments = 0
-    number_of_corruptions = 0
-    for i in range(len(text)):
-        (corrupted,corruptions) = corrupt_dna_segment(text[i], error_rate)
-        if corruptions > 0:
-            corrupted_segments += 1
-            number_of_corruptions += corruptions
-            new_text[i] = corrupted
-    print("Corrupted segments :", corrupted_segments, "/", len(text), file=sys.stderr)
-    print("Total number of corruptions :", number_of_corruptions, file=sys.stderr)
-    return new_text
+            new_dna[i] = conv[dna[i]]
+    t = "".join(new_dna)
+    return t
