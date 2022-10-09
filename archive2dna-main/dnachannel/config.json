@@ -4,7 +4,7 @@
         "insertion_rate" : [1.1,2.4],
         "deletion_rate" : [1.6,2.7],
         "outer_error_rate" : [0.1,0.2],
-        "number_copy" : 10
+        "number_copy" : 80
     },
 
     "MinION" : {
@@ -12,6 +12,14 @@
         "insertion_rate" : [1.1,2.4],
         "deletion_rate" : [1.6,2.7],
         "outer_error_rate" : [0.1,0.2],
-        "number_copy" : 10
+        "number_copy" : 80
+    },
+
+    "TEST" : {
+        "substitution_rate" : [0.2,0.3],
+        "insertion_rate" : [0.01,0.02],
+        "deletion_rate" : [0.01,0.02],
+        "outer_error_rate" : [0.1,0.2],
+        "number_copy" : 1
     }
 }

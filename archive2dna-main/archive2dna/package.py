@@ -25,6 +25,7 @@ from statistics import median, mean
 # package
 from . import dna
 from . import bytesutils
+from . import consensus
 
 # from reedsolo import RSCodec
 from . import reedsolo_local as reedsolo
@@ -786,7 +787,7 @@ class Container:
         """Reads DNA text, remove primers around each segment, compute segments size-statistics, converts to 2D data array."""
         self.read_dna(text)
         self.remove_primers()
-        self.consensus2()
+        self.dna = consensus.V2(self.dna)
         self.compute_segments_sizes()
         self.dna_to_array()
         
@@ -1167,114 +1168,3 @@ class Container:
                 "package_primer": str(self.primer),
             },
         }
-    
-    ###########################
-    ### Consensus algorithm ###
-    ###########################
-
-    
-    def consensus1(self) -> None :
-        """Allows data to be retrieved using copies of the strands"""
-
-        def grouping_strands(data) -> dict:
-            """Groups the columns by their indexs"""
-            groups_fromidx = dict()
-
-            for i in range(data.size[1]):
-                current_column = data.getcolumn(i)
-                
-                current_idx = self.remove_idx_mask(current_column[
-                self.dnecsi : self.dnecsi + self.dI
-                ])
-                current_idx = self.get_index(current_idx[: self.dI1])
-
-                if current_idx in groups_fromidx:
-                    groups_fromidx[current_idx].append(current_column)
-                else :
-                    groups_fromidx[current_idx] = [current_column]
-            # filter strands that are added by errors
-            # return {idx : strands for idx, strands in groups_fromidx.items() if len(strands) > 1} 
-            return groups_fromidx
-        
-        def remove_nonmedian_strands(strands: list):
-            sizes = [len(strand) for strand in strands]
-            med = sorted(sizes)[len(sizes) // 2]
-            return list(filter(lambda strand : len(strand) == med,strands))
-
-        
-        def voting(strands: list) -> list:
-            """Algorithm of voting, to retrieve data from strands (of same indexs)"""
-            size = len(strands[0])
-            strand_corrected = array.array('b')
-
-            for i in range(size):
-                counter = {0 : 0, 1 : 0, 2 : 0, 3 : 0}
-                for strand in strands :
-                    counter[strand[i]] += 1
-                strand_corrected.append(max(counter,key=counter.get))
-            
-            return strand_corrected
-
-        all_strands = grouping_strands(self.data)
-        threshold = len(all_strands)*1.5
-        for idx, strands in all_strands.items() :
-            if idx < threshold :
-                new_strands = remove_nonmedian_strands(strands)
-                self.data.setcolumn(idx,voting(new_strands))
-
-    def consensus2(self):
-
-        def is_near(error_rate):
-            def is_near_inner(iterable1, iterable2):
-                if not isinstance(iterable1,type(iterable2)) or len(iterable1) != len(iterable2):
-                    return False
-                threshold = 2 * len(iterable1) * error_rate // 100 * 1.1
-                distance = 0
-                for e1, e2 in zip(iterable1,iterable2) :
-                    if e1 != e2 :
-                        distance += 1
-                        if distance > threshold : 
-                            return False       
-                return True
-            return is_near_inner
-
-        def grouping(is_near_func):
-            def grouping_inner(data):
-                groups = []
-                for current_el in data :
-                    is_grouped = False
-                    for group in groups :
-                        if is_near_func(current_el,group[0]):
-                            group.append(current_el)
-                            is_grouped = True
-                            break
-                    if not is_grouped :
-                        groups.append([current_el])
-                return groups
-            return grouping_inner
-        
-        def voting(symbols) :
-            def voting_inner(group):
-                counter = {symbol : 0 for symbol in symbols}
-                result = ""
-
-                for i in range(len(group[0])) :
-                    for element in group :
-                        counter[element[i]] += 1
-                    result += max(counter, key=counter.get)
-                    for symbol in symbols :
-                        counter[symbol] = 0
-                
-                return result
-            return voting_inner
-
-
-        grouping_segments = grouping(is_near(5))
-        voting_segments = voting(["A","T","G","C"])
-
-        new_dna = []
-        groups = grouping_segments(self.dna)
-        # groups = filter(lambda group : len(group) > 1, groups) # delete unique segment (that is far from all the others)
-        for group in groups :
-            new_dna.append(voting_segments(group))
-        self.dna = new_dna
