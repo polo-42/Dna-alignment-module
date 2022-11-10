@@ -6,6 +6,8 @@ import numpy as np
 from archive2dna import dna
 from archive2dna import package
 from archive2dna import bytesutils
+from archive2dna import consensus_wBio
+from . import file_corrupter
 
 # directories setup
 test_package = "tests/data/aip_olos.zip"
@@ -64,18 +66,6 @@ class PackageModudle(TestCase):
         with open(test_dna_tmp, "r") as f:
             text = f.read()
         c.load_dna(text)
-        c.check_and_correct_logical_redundancy()
-        binary_data = c.write_binary()
-        with open(test_aip_tmp, "wb") as f:
-            f.write(binary_data)
-
-    def __decoding_with_consensus(self):
-        # from DNA to bytes
-        c = package.Container(logging_file=logging_file)
-        with open(test_dna_tmp, "r") as f:
-            text = f.read()
-        c.load_dna(text)
-        c.consensus()
         c.check_and_correct_logical_redundancy()
         binary_data = c.write_binary()
         with open(test_aip_tmp, "wb") as f:
@@ -202,7 +192,7 @@ class PackageModudle(TestCase):
 
         error_rate = 0.5 / 100
         for i in range(len(dna_segments)):
-            (corrupted,_) = dna.corrupt_dna_segment(dna_segments[i], error_rate)
+            corrupted = dna.corrupt_dna_segment(dna_segments[i], error_rate)
             dna_segments[i] = corrupted
 
         with open(test_dna_tmp, "w") as f:
@@ -250,27 +240,20 @@ class PackageModudle(TestCase):
         self.assertTrue(h1 == h2)
     
     def test_consensus(self):
-        """Test consensus: compute consensus algorithm to retrieve data from multiples copy"""
+        
         self.__encoding()
 
         with open(test_dna_tmp, "r") as f:
-            dna_segments = f.read().split("\n")
+            initial_copy = f.read().split("\n")
         
-        n_copies = 10
-        error_rate = 0.5 / 100
-        dna_corrupted = []
-        for _ in range(n_copies):
-            for i in range(len(dna_segments)):
-                (corrupted,_) = dna.corrupt_dna_segment(dna_segments[i], error_rate)
-                dna_corrupted.append(corrupted)
-
-        with open(test_dna_tmp, "w") as f:
-            f.write("\n".join(dna_corrupted))
+        dna_segments = []
+        for _ in range(30) : 
+            dna_segments += initial_copy
         
-        self.__decoding_with_consensus()
+        dna_segments = file_corrupter.dna_corruption(dna_segments)
 
-        # check if input and output are the sha256 the same
-        h1 = bytesutils.sha256(test_package)
-        h2 = bytesutils.sha256(test_aip_tmp)
-        self.assertTrue(h1 == h2)
+        # testing the algorithm
+        dna_segments = consensus_wBio.correction(dna_segments)
+
+        self.assertListEqual(sorted(dna_segments),sorted(initial_copy))
 

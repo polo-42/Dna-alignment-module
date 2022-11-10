@@ -28,6 +28,9 @@ def inside_corruption(iterable, symbols, substitution_rate, insertion_rate=0.0, 
 def melange_lines(mutable_sequence):
     random.shuffle(mutable_sequence)
     return mutable_sequence
-            
-                    
 
+def dna_corruption(segments):
+    segments = delete_lines(segments,0.01)
+    segments = inside_corruption(segments,"ATGC",2.7/100,2.7/100,2.7/100)
+    segments = melange_lines(segments)
+    return segments
