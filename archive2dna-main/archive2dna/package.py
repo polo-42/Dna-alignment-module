@@ -25,7 +25,6 @@ from statistics import median, mean
 # package
 from . import dna
 from . import bytesutils
-from . import consensus
 
 # from reedsolo import RSCodec
 from . import reedsolo_local as reedsolo
@@ -787,7 +786,6 @@ class Container:
         """Reads DNA text, remove primers around each segment, compute segments size-statistics, converts to 2D data array."""
         self.read_dna(text)
         self.remove_primers()
-        self.dna = consensus.V2(self.dna)
         self.compute_segments_sizes()
         self.dna_to_array()
         
@@ -882,8 +880,7 @@ class Container:
 
         # Get position of each segment
 
-        indices = []
-        count_down = []
+        meta = []
 
         logging.debug("start : read index")
         for i in range(self.data.size[1]):  # len(self.data.data)
@@ -891,10 +888,16 @@ class Container:
                 self.dnecsi : self.dnecsi + self.dI
             ])
             
-            indices.append(self.get_index(index_col[: self.dI1]))
-            count_down.append(self.get_index(index_col[self.dI1 :]))
+            indice = self.get_index(index_col[: self.dI1])
+            count = self.get_index(index_col[self.dI1 :])
+            meta.append((indice, count))
             # self.data.updateindex(i, indices[i])
-            self.data.data[i]["index"] = indices[i]
+            self.data.data[i]["index"] = indice
+
+        # we must sort indice and countdown (being able to retrieve necso and blocksize)
+        meta = sorted(meta,key=lambda el: el[0])
+        indices = [el[0] for el in meta]
+        count_down = [el[1] for el in meta]
 
         # Get necso (using first countdown in I2)
         # TODO: make more robust, i.e. combine countdown for from all blocks
