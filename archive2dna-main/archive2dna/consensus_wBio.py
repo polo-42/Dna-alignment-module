@@ -1,9 +1,6 @@
-from Bio import SeqIO, motifs, AlignIO
-from Bio.Align.Applications import MuscleCommandline
-from Bio.SeqRecord import SeqRecord
-from Bio.Seq import Seq
 from rapidfuzz import fuzz
-import os, logging, sys
+
+import logging, sys, subprocess, os, statistics
 
 def main():
     if len(sys.argv) > 1:
@@ -26,6 +23,7 @@ def grouping(data):
     for seq in data :
         is_grouped = False
         for clr in clusters:
+            # similarity based on levenshtein distance
             if fuzz.ratio(seq,clr[0]) >= 85:
                 clr.append(seq)
                 is_grouped = True
@@ -37,31 +35,61 @@ def grouping(data):
 def consensus(groups):
     """retrieve initial segments with a consensus based on an multiple alignment"""
     logging.info("start : retrieve data with consensus algorithm")
-    DIR = "temp/"
     corrected_segments = []
+    pid = os.getpid()
     for gr in groups:
-        sequences = []
-        for n, line in enumerate(gr):
-            sequences.append(SeqRecord(Seq(line),id=str(n)))
-        SeqIO.write(sequences,DIR+"temp_sequences.faa","fasta")
+        # fasta formatting sequences
+        sequences = [f'>{i}_id\n{seq}' for i, seq in enumerate(gr)]
+        with open("temp/sequences.faa","w") as filew:
+            filew.write("\n".join(sequences))
 
-        cline = MuscleCommandline(input=DIR+"temp_sequences.faa",out=DIR+"aligned_sequences.faa",quiet=True)
-        os.system(str(cline))
+        # run muscle for multiple alignment
+        muscle_cli = [
+            "muscle/muscle5.1.linux_intel64",
+            "--align",
+            "temp/sequences.faa",
+            "--output","temp/aligned.faa",
+            "--quiet",
+            ]
+        # or clustalw
+        clustalw_cli = [
+            "clustalw/clustalw2",
+            "-align",
+            "-infile=temp/sequences.faa",
+            "-outfile=temp/aligned.faa",
+            "-quiet",
+            "-output=PIR",
+            "-gapopen=0.6"
+        ]
 
-        alignments = AlignIO.read(DIR+"aligned_sequences.faa","fasta")
+        subprocess.run(muscle_cli)
 
-        m = motifs.create([a.seq for a in alignments],alphabet="ATGC-")
+        # read fasta output
+        with open("temp/aligned.faa","r") as filer:
+            lines = filer.read().split(">")
+            # alignments = ["".join(line.split("id")[1:]).replace("\n","") for line in lines][1:]
+            alignments = []
+            for line in lines[1:]:
+                data = line.split("\n")
+                data = [d for d in data[1:] if d != "" and d != "*"]
+                alignments.append("".join(data))
+
+        # voting based on aligned sequences
         result = ""
-        for s in m.consensus:
-            if s != '-':
-                result += s
+        for i in range(len(alignments[0])):
+            votes = {s:0 for s in "ATGC-"}
+            for al in alignments: 
+                votes[al[i]] += 1
+            chosen = max(votes,key=votes.get)
+            if chosen != '-':
+                result += chosen
+
         corrected_segments.append(result)
     return corrected_segments
   
 
 def correction(data):
     clusters = grouping(data)
-    new_dna = consensus([clr for clr in clusters if len(clr) >= 5])
+    mean_len = statistics.mean([len(clr) for clr in clusters])
+    new_dna = consensus([clr for clr in clusters if len(clr) >= mean_len/2])
     return new_dna
-
-main()
