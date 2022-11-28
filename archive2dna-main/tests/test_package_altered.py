@@ -6,7 +6,7 @@ import numpy as np
 from archive2dna import dna
 from archive2dna import package
 from archive2dna import bytesutils
-from archive2dna import consensus_wBio
+from archive2dna import consensus
 from . import file_corrupter
 
 # directories setup
@@ -253,7 +253,7 @@ class PackageModudle(TestCase):
         dna_segments = file_corrupter.dna_corruption(dna_segments)
 
         # testing the algorithm
-        dna_segments = consensus_wBio.correction(dna_segments)
+        dna_segments = consensus.correction(dna_segments)
 
         self.assertListEqual(sorted(dna_segments),sorted(initial_copy))
 

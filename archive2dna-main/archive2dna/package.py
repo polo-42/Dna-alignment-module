@@ -25,7 +25,7 @@ from statistics import median, mean
 # package
 from . import dna
 from . import bytesutils
-from . import consensus_wBio
+from . import consensus
 
 # from reedsolo import RSCodec
 from . import reedsolo_local as reedsolo
@@ -787,7 +787,7 @@ class Container:
         """Reads DNA text, remove primers around each segment, compute segments size-statistics, converts to 2D data array."""
         self.read_dna(text)
         self.remove_primers()
-        self.dna = consensus_wBio.correction(self.dna)
+        self.dna = consensus.correction(self.dna)
         self.compute_segments_sizes()
         self.dna_to_array()
         

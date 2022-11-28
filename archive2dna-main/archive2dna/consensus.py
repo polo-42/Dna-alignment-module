@@ -1,5 +1,4 @@
 from rapidfuzz import fuzz
-
 import logging, sys, subprocess, os, statistics
 
 def main():
