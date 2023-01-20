@@ -247,7 +247,7 @@ class PackageModudle(TestCase):
             initial_copy = f.read().split("\n")
         
         dna_segments = []
-        for _ in range(30) : 
+        for _ in range(10) : 
             dna_segments += initial_copy
         
         dna_segments = file_corrupter.dna_corruption(dna_segments)

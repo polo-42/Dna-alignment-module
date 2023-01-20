@@ -53,7 +53,8 @@ def consensus(groups):
             "-gapopen=0.6"
         ]
 
-        subprocess.run(clustalw_cli,stdout=open(os.devnull, 'wb'))
+        with open(os.devnull, 'wb') as filew :
+            subprocess.run(clustalw_cli,stdout=filew)
 
         # read the alignment output
         with open("temp/aligned.faa","r") as filer:
@@ -82,6 +83,6 @@ def correction(data):
     """correction of errors based on the comparison of copies (consensus)"""
     groups = grouping(data)
     mean_len = statistics.mean([len(gr) for gr in groups])
-    if mean_len <= 1 : return data # for the program to work without copies
+    if mean_len <= 5 : return data # for the program to work without copies
     new_dna = consensus([gr for gr in groups if len(gr) >= mean_len/2])
     return new_dna
