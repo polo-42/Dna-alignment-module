@@ -36,6 +36,8 @@ def consensus(groups):
     """find the initial segments by comparing them"""
     logging.info("start : comparing segments (consensus)")
     corrected_segments = []
+    # create a temporary folder
+    if (not os.path.exists("temp")) : os.mkdir("temp")
     for gr in groups:
         # format segments in fasta
         segments = [f'>{i}_id\n{seq}' for i, seq in enumerate(gr)]

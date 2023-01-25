@@ -239,7 +239,7 @@ class PackageModudle(TestCase):
         h2 = bytesutils.sha256(test_aip_tmp)
         self.assertTrue(h1 == h2)
     
-    def test_consensus(self):
+    def __test_consensus(self, error_rate):
         
         self.__encoding()
 
@@ -247,13 +247,21 @@ class PackageModudle(TestCase):
             initial_copy = f.read().split("\n")
         
         dna_segments = []
-        for _ in range(10) : 
+        for _ in range(10*error_rate) : 
             dna_segments += initial_copy
         
-        dna_segments = file_corrupter.dna_corruption(dna_segments)
+        dna_segments = file_corrupter.dna_corruption(dna_segments,error_rate)
 
         # testing the algorithm
         dna_segments = consensus.correction(dna_segments)
 
         self.assertListEqual(sorted(dna_segments),sorted(initial_copy))
 
+    def test_consensus1(self):
+        self.__test_consensus(1)
+    
+    def test_consensus2(self):
+        self.__test_consensus(2)
+    
+    def test_consensus3(self):
+        self.__test_consensus(3)

@@ -29,8 +29,7 @@ def melange_lines(mutable_sequence):
     random.shuffle(mutable_sequence)
     return mutable_sequence
 
-def dna_corruption(segments):
-    segments = delete_lines(segments,0.01)
-    segments = inside_corruption(segments,list("ATGC"),1/100,1/100,1/100)
+def dna_corruption(segments, error_rate = 1):
+    segments = inside_corruption(segments,list("ATGC"),error_rate/100,error_rate/100,error_rate/100)
     segments = melange_lines(segments)
     return segments
