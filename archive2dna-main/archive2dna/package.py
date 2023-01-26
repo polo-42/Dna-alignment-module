@@ -787,7 +787,6 @@ class Container:
         """Reads DNA text, remove primers around each segment, compute segments size-statistics, converts to 2D data array."""
         self.read_dna(text)
         self.remove_primers()
-        self.dna = consensus.correction(self.dna)
         self.compute_segments_sizes()
         self.dna_to_array()
         

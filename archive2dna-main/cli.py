@@ -17,6 +17,7 @@ import sys
 
 from archive2dna import package
 from archive2dna import dna as dna_module
+from archive2dna import consensus
 
 pp = pprint.PrettyPrinter(depth=6, stream=sys.stderr)
 
@@ -56,9 +57,19 @@ def corrupt(args):
             number_of_corruptions += corruptions
             text[i] = corrupted
     args.outfile.write("\n".join(text))
-    #print("Corrupted segments :", corrupted_segments, "/", len(text), file=sys.stderr)
-    #print("Total number of corruptions :", number_of_corruptions, file=sys.stderr)
+    print("Corrupted segments :", corrupted_segments, "/", len(text), file=sys.stderr)
+    print("Total number of corruptions :", number_of_corruptions, file=sys.stderr)
 
+def consensus_tester(args):
+    intial_copy = args.infile.read().split("\n")
+    pp.pprint({"Error rate":args.error_rate,"Number of copies":args.copy_number})
+    copies = []
+    for _ in range(args.copy_number) : 
+        copies += intial_copy
+    corrupted_copies = consensus.dna_corruption(copies,args.error_rate)
+    inferred_segments = consensus.correction(corrupted_copies)
+    if args.outfile is not None: args.outfile.write("\n".join(inferred_segments))
+    pp.pprint(consensus.compare(intial_copy,inferred_segments,"Initial DNA","Inferred DNA"))
 
 def createContainer(args):
     # read config
@@ -203,6 +214,45 @@ corrupt_parser.add_argument(
     nargs="?",
     type=argparse.FileType("w"),
     default=sys.stdout,
+    help="output corrupted dna formatted file",
+)
+
+# Consensus parser
+corrupt_parser = subparsers.add_parser(
+    "consensus", help="use consensus module for testing purposes"
+)
+corrupt_parser.set_defaults(func=consensus_tester)
+
+corrupt_parser.add_argument(
+    "-e",
+    "--error-rate",
+    default=1,
+    dest="error_rate",
+    type=ranged_float(0, 100),
+    help="Error rate ER in percentage, used to corrupt the DNA",
+)
+
+corrupt_parser.add_argument(
+    "-c",
+    "--copy-number",
+    default=10,
+    dest="copy_number",
+    type=int,
+    help="Number of copies, used to infer dna with consensus module",
+)
+
+corrupt_parser.add_argument(
+    "infile",
+    nargs="?",
+    type=argparse.FileType("r"),
+    default=sys.stdin,
+    help="input dna formatted file",
+)
+corrupt_parser.add_argument(
+    "outfile",
+    nargs="?",
+    type=argparse.FileType("w"),
+    default=None,
     help="output corrupted dna formatted file",
 )
 

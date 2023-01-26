@@ -1,5 +1,5 @@
 from rapidfuzz import fuzz
-import logging, sys, subprocess, os, statistics
+import logging, sys, subprocess, os, statistics, random
 
 def main():
     # to test outside archive2dna
@@ -85,6 +85,64 @@ def correction(data):
     """correction of errors based on the comparison of copies (consensus)"""
     groups = grouping(data)
     mean_len = statistics.mean([len(gr) for gr in groups])
-    if mean_len <= 5 : return data # for the program to work without copies
+    if mean_len < 2 : return [gr[0] for gr in groups] # for the program to work without copies
     new_dna = consensus([gr for gr in groups if len(gr) >= mean_len/2])
     return new_dna
+
+
+def delete_lines(iterable, error_rate):
+    return [el for el in iterable if random.random() > error_rate]
+
+def inside_corruption(iterable, symbols, substitution_rate, insertion_rate=0.0, deletion_rate=0.0):    
+    def corrupt(s):
+        new_s = ""
+        for el in s:
+            rand = random.random()*100
+            if rand > total_err_rate:
+                new_s += el
+            if rand < substitution_rate:
+                _symbols = symbols.copy()
+                _symbols.remove(el)
+                new_s += random.choice(_symbols)
+            elif rand < substitution_rate+insertion_rate:
+                new_s += el
+                new_s += random.choice(symbols)  
+            else:
+                pass 
+                    
+        return new_s
+
+    total_err_rate = substitution_rate+insertion_rate+deletion_rate
+    return [corrupt(s) for s in iterable]
+
+def melange_lines(mutable_sequence):
+    random.shuffle(mutable_sequence)
+    return mutable_sequence
+
+def dna_corruption(segments, error_rate = 0.5):
+    segments = delete_lines(segments,error_rate/10)
+    segments = inside_corruption(segments,list("ATGC"),error_rate/100,error_rate/100,error_rate/100)
+    segments = melange_lines(segments)
+    return segments
+
+def compare(dna1,dna2,dna1_name="dna1",dna2_name="dna2"):
+    size1 = len(dna1)
+    size2 = len(dna2)
+    similar_n = 0
+    
+    similar_n = len([1 for s1, s2 in zip(sorted(dna1),sorted(dna2)) if s1 == s2 ]) 
+    
+    paired_segments = grouping(dna1+dna2)
+    similarities = [fuzz.ratio(gr[0],gr[1]) for gr in paired_segments if len(gr) == 2]
+    mean_similarity = statistics.mean(similarities)
+    
+    if similar_n == size1 and similar_n == size2 : output = "Inferred and initial dna are exactly the same"
+    else : output = "Inferred and initial dna are not exactly the same"
+
+    return {
+            "Number of segments": {
+                dna1_name: str(size1),
+                dna2_name: str(size2),
+            },
+            f'For {len(similarities)} segments compared the ratio of similarities': mean_similarity,
+            "Result" : output} 
