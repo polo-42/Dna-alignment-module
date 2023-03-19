@@ -218,12 +218,12 @@ corrupt_parser.add_argument(
 )
 
 # Consensus parser
-corrupt_parser = subparsers.add_parser(
+consensus_parser = subparsers.add_parser(
     "consensus", help="use consensus module for testing purposes"
 )
-corrupt_parser.set_defaults(func=consensus_tester)
+consensus_parser.set_defaults(func=consensus_tester)
 
-corrupt_parser.add_argument(
+consensus_parser.add_argument(
     "-e",
     "--error-rate",
     default=1,
@@ -232,7 +232,7 @@ corrupt_parser.add_argument(
     help="Error rate ER in percentage, used to corrupt the DNA",
 )
 
-corrupt_parser.add_argument(
+consensus_parser.add_argument(
     "-c",
     "--copy-number",
     default=10,
@@ -241,14 +241,14 @@ corrupt_parser.add_argument(
     help="Number of copies, used to infer dna with consensus module",
 )
 
-corrupt_parser.add_argument(
+consensus_parser.add_argument(
     "infile",
     nargs="?",
     type=argparse.FileType("r"),
     default=sys.stdin,
     help="input dna formatted file",
 )
-corrupt_parser.add_argument(
+consensus_parser.add_argument(
     "outfile",
     nargs="?",
     type=argparse.FileType("w"),

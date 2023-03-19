@@ -121,7 +121,7 @@ def melange_lines(mutable_sequence):
 
 def dna_corruption(segments, error_rate = 0.5):
     segments = delete_lines(segments,error_rate/10)
-    segments = inside_corruption(segments,list("ATGC"),error_rate/100,error_rate/100,error_rate/100)
+    segments = inside_corruption(segments,list("ATGC"),error_rate,error_rate,error_rate)
     segments = melange_lines(segments)
     return segments
 
