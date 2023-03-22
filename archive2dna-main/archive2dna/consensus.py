@@ -1,5 +1,6 @@
 from rapidfuzz import fuzz
-import logging, sys, subprocess, os, statistics, random
+import logging, sys, subprocess, os, statistics, random, time
+logging.basicConfig(format="%(asctime)s - %(levelname)s - %(message)s",level=logging.INFO)
 
 def main():
     # to test outside archive2dna
@@ -15,7 +16,12 @@ def main():
         new_dna = correction(dna)
         with open(FILENAME_OUT,"w") as filew:
             filew.write("\n".join(new_dna))
- 
+
+def showprogression(nth, total):
+    if int(time.time()) % 10 != 0 : return
+    percentage = int((nth/total)*100)
+    logging.info(f'{percentage}% done')
+
 def grouping(data):
     """groups segments according to their similarity"""
     logging.info("start : grouping segments (consensus)")
@@ -38,13 +44,22 @@ def consensus(groups):
     corrected_segments = []
     # create a temporary folder
     if (not os.path.exists("temp")) : os.mkdir("temp")
-    for gr in groups:
+    for counter, gr in enumerate(groups):
+        if counter % 10 == 0 : showprogression(counter,len(groups))
         # format segments in fasta
         segments = [f'>{i}_id\n{seq}' for i, seq in enumerate(gr)]
         with open("temp/segments.faa","w") as filew:
             filew.write("\n".join(segments))
 
-        # run clustalw for multiple alignment
+         # run muscle for multiple alignment
+        muscle_cli = [
+            "muscle/muscle5.1.linux_intel64",
+            "--align",
+            "temp/segments.faa",
+            "--output","temp/aligned.faa",
+            "--quiet",
+            ]
+        # or clustalw
         clustalw_cli = [
             "clustalw/clustalw2",
             "-align",
@@ -55,8 +70,10 @@ def consensus(groups):
             "-gapopen=0.6"
         ]
 
+        cli = muscle_cli
+
         with open(os.devnull, 'wb') as filew :
-            subprocess.run(clustalw_cli,stdout=filew)
+            subprocess.run(cli,stdout=filew)
 
         # read the alignment output
         with open("temp/aligned.faa","r") as filer:
