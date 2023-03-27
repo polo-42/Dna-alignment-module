@@ -30,7 +30,7 @@ def grouping(data):
         is_grouped = False
         for gr in groups:
             # similarity calculated with levenshtein distance
-            if fuzz.ratio(seq,gr[0]) >= 85:
+            if fuzz.ratio(seq,gr[0]) >= 80:
                 gr.append(seq)
                 is_grouped = True
                 break
